@@ -7,46 +7,86 @@ import javax.annotation.Nonnull;
 import com.google.common.collect.ImmutableSet;
 import uk.ac.bris.cs.scotlandyard.model.ScotlandYard.Factory;
 
-import java.util.ArrayList;
-import java.util.Set;
+import java.util.HashSet;
+import java.util.stream.Collectors;
 
 /**
  * cw-model
  * Stage 2: Complete this class
  */
 public final class MyModelFactory implements Factory<Model> {
-	ArrayList<Model.Observer> observers = new ArrayList<>();
 
-	@Nonnull @Override public Model build(GameSetup setup,
-	                                      Player mrX,
-	                                      ImmutableList<Player> detectives) {
+
+	@Nonnull
+	@Override
+	public Model build(GameSetup setup,
+					   Player mrX,
+					   ImmutableList<Player> detectives) {
 
 		// TODO
-		throw new RuntimeException("Implement");
-
-
+		return new MyModel(setup, mrX, detectives);
 	}
-	@Nonnull
-	Board getCurrentBoard() {return null;}
 
-	void registerObserver(@Nonnull Model.Observer observer) {
-		if (observers.contains(observer)) throw new IllegalArgumentException("cannot add observer twice");
-		else {
-			observers.add(observer);
+	private final class MyModel implements Model {
+		private GameSetup setup;
+		private Player mrX;
+		private ImmutableList<Player> detectives;
+		private ImmutableSet<Model.Observer> observers;
+
+		private MyModel(
+				final GameSetup setup,
+				final Player mrX,
+				final ImmutableList<Player> detectives) {
+					this.observers = ImmutableSet.of();
 		}
-	}
-	void unregisterObserver(@Nonnull Model.Observer observer) {
-		if (!observers.contains(observer)) throw new IllegalArgumentException("can't remove nonexistent observer");
-		else {
-			observers.remove(observer);
-		}
-	}
-	@Nonnull
-	ImmutableSet<Model.Observer> getObservers() {
-		ImmutableSet<Model.Observer> observersNew = observers.stream()
-				.collect(ImmutableSet.toImmutableSet());
-		return observersNew;
-	}
-	void chooseMove(@Nonnull Move move) {}
 
+
+
+
+		@Nonnull
+		public Board getCurrentBoard() {
+			return null;
+		}
+		private ImmutableSet<Model.Observer> updateObservers(boolean add, Observer obs) {
+			if (obs == null) throw new NullPointerException("cannot be null");
+			if (add) { //mrX turn next, add all pieces back to remaining
+				ImmutableSet<Model.Observer> observersNew = ImmutableSet.<Observer>builder()
+						.addAll(new HashSet<>(observers))
+						.add(obs).build();
+				return observersNew;
+
+		}
+			else {
+				ImmutableSet<Model.Observer> observersNew = observers.stream()
+						.filter(o -> !o.equals(obs))
+						.collect(ImmutableSet.toImmutableSet());
+				return observersNew;
+			}
+		}
+
+		public void registerObserver(@Nonnull Model.Observer observer) {
+			if (observer == null) throw new NullPointerException("cannot be null");
+			if (observers.contains(observer)) throw new IllegalArgumentException("cannot add observer twice");
+			else {
+				this.observers = updateObservers(true, observer);
+			}
+		}
+
+		public void unregisterObserver(@Nonnull Model.Observer observer) {
+			if (observer == null) throw new NullPointerException("cannot be null");
+			if (!observers.contains(observer)) throw new IllegalArgumentException("can't remove nonexistent observer");
+			else {
+				this.observers = updateObservers(false, observer);
+			}
+		}
+
+		@Nonnull
+		public ImmutableSet<Model.Observer> getObservers() {
+			return this.observers;
+		}
+
+		public void chooseMove(@Nonnull Move move) {
+		}
+
+	}
 }
