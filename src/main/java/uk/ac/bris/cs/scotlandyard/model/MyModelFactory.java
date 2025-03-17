@@ -49,7 +49,7 @@ public final class MyModelFactory implements Factory<Model> {
 		}
 		private ImmutableSet<Model.Observer> updateObservers(boolean add, Observer obs) {
 			if (obs == null) throw new NullPointerException("cannot be null");
-			if (add) { //mrX turn next, add all pieces back to remaining
+			if (add) {
 				ImmutableSet<Model.Observer> observersNew = ImmutableSet.<Observer>builder()
 						.addAll(new HashSet<>(observers))
 						.add(obs).build();
