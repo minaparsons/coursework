@@ -265,7 +265,7 @@ public final class MyGameStateFactory implements Factory<GameState> {
 			}
 			for (Player p : this.detectives) {
 				if (p.piece() == detective) {
-					if (p.location() == this.mrX.location() || (locations.contains(p.location())))
+					if (locations.contains(p.location()))
 						throw new IllegalArgumentException("duplicate location");
 					return Optional.of(p.location());
 
@@ -614,10 +614,10 @@ public final class MyGameStateFactory implements Factory<GameState> {
 
 	}
 }
-		//end of MyGameState
+//end of MyGameState
 
 
 
-		//end of MyGameStateFactory
+//end of MyGameStateFactory
 
 

@@ -90,23 +90,23 @@ public final class MyModelFactory implements Factory<Model> {
 
 		@Override
 		public void chooseMove(@Nonnull Move move) {
-			if (!getCurrentBoard().getWinner().isEmpty()) {
+			/*if (!getCurrentBoard().getWinner().isEmpty()) {
 				throw new IllegalStateException("Game Over already");
-			}
+			}*/
 			board = board.advance(move);
 			if (board.getWinner().isEmpty()) { // game not over so notify observers about move made
 				for (Observer observer : observers) {
 					observer.onModelChanged(board, Observer.Event.MOVE_MADE);
 				}
 			}else {
-					for (Observer observer : observers) {
-						observer.onModelChanged(board, Observer.Event.GAME_OVER); //notify observers about game over
-					}
+				for (Observer observer : observers) {
+					observer.onModelChanged(board, Observer.Event.GAME_OVER); //notify observers about game over
 				}
 			}
-
 		}
+
 	}
+}
 
 
 
