@@ -55,3 +55,4 @@ public interface Model {
 	 */
 	void chooseMove(@Nonnull Move move);
 }
+

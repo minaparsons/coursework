@@ -66,13 +66,13 @@ public final class MyGameStateFactory implements Factory<GameState> {
 			this.detectives = checkNotNull(detectives);
 			helperDetectivesConstructor();
 			helperSetupConstructor();
-				if (helperCalculateTurn(remaining).isEmpty()) { //=no mrx in remaining
-					this.moves = getValidMoves(false);
-					System.out.println("71 " + this.moves);
-				} else {
-					this.moves = getValidMoves(true);
-					System.out.println("75 " + this.moves);
-				}
+			if (helperCalculateTurn(remaining).isEmpty()) { //=no mrx in remaining
+				this.moves = getValidMoves(false);
+				System.out.println("71 " + this.moves);
+			} else {
+				this.moves = getValidMoves(true);
+				System.out.println("75 " + this.moves);
+			}
 
 
 			this.winner = helperCalculateWinner();
@@ -197,6 +197,7 @@ public final class MyGameStateFactory implements Factory<GameState> {
 								.filter(element -> !element.equals(initiator))
 								.collect(ImmutableSet.toImmutableSet());
 						if (remainingNew.isEmpty()) {
+							//return ImmutableSet.of(mrX.piece());
 							ImmutableSet<Piece> remainingNew2 = ImmutableSet.<Piece>builder()
 									.addAll(detectives.stream()
 											.map(Player::piece)
@@ -205,7 +206,7 @@ public final class MyGameStateFactory implements Factory<GameState> {
 									.build();
 							return remainingNew2;
 						} else {
-							return remainingNew;
+							return ImmutableSet.copyOf(remainingNew);
 						}
 
 					}
@@ -245,7 +246,7 @@ public final class MyGameStateFactory implements Factory<GameState> {
 				@Override
 				public GameState visit(DoubleMove move) {//loses 3 tickets, double + 2 transport. travel log increases by 2, all detectives still remaining
 					SingleMove firstMove = new SingleMove(mrX.piece(), mrX.location(), move.ticket1, move.destination1);
-					//ImmutableSet<Piece> winner = getWinner();
+
 					return helperDoubleMove(firstMove, move.ticket2, move.destination2);
 				}
 			});
@@ -326,40 +327,43 @@ public final class MyGameStateFactory implements Factory<GameState> {
 		public ImmutableSet<Piece> getWinner() {
 			return this.winner;
 		}
+
 		private boolean checkMovesLeft() {
-            return log.size() != setup.moves.size();
+			return log.size() != setup.moves.size();
 		}
 
 		private boolean helperCheckMrXCaught() {
 			//if (helperCalculateTurn(remaining).isEmpty()) { //detective turn
-				List<Integer> locations = detectives.stream()
-						.map(Player::location)
-						.toList();
-				for (int l : locations) {
-					if (l == mrX.location()) {
-						this.moves = ImmutableSet.of(); //then mr x is caught, so game is over, but moves may still be possible so want to ignore them
-						System.out.println("344 mr x caught");
-						return true;
-					}
-
-
+			List<Integer> locations = detectives.stream()
+					.map(Player::location)
+					.toList();
+			for (int l : locations) {
+				if (l == mrX.location()) {
+					this.moves = ImmutableSet.of(); //then mr x is caught, so game is over, but moves may still be possible so want to ignore them
+					System.out.println("344 mr x caught");
+					return true;
 				}
+
+
+			}
 			//}
 			return false;
 		}
+
 		private boolean checkDetectivesHaveTickets() {
-			List<Boolean> results = new ArrayList<>(List.of());
-			//for (Player d: detectives) {
+			return detectives.stream()
+					.anyMatch(d -> d.tickets().values().stream().anyMatch(count -> count > 0)); //if true, at least 1 detective has ticket
+				/*List<Boolean> results = new ArrayList<>(List.of());
+				//for (Player d: detectives) {
 				boolean r = detectives.stream()
-						.allMatch(d -> d.tickets().values().stream().allMatch(i -> i ==0)); //if true, detective has no tickets
+						.allMatch(d -> d.tickets().values().stream().allMatch(i -> i == 0)); //if true, detective has no tickets
 				results.add(r);
 				System.out.println("355 boosl" + r + "  " + results);
-			if (results.contains(false)) {
-				return true;
-			}
-			else {
-				return false;
-			}
+				if (results.contains(false)) {
+					return true;
+				} else {
+					return false;
+				}*/
 		}
 
 
@@ -368,14 +372,16 @@ public final class MyGameStateFactory implements Factory<GameState> {
 			for (Player d : detectives) {
 				if (helperMakeSingleMoves(setup, detectives, d, d.location()).isEmpty()) {
 					results.add(false); //if there are no moves for a detective, add false to the list
-				}
-				else { results.add(true); } //if there are moves, add true
+				} else {
+					results.add(true);
+				} //if there are moves, add true
 			}
 			if (results.contains(true)) {//so this means at least 1 detective has valid moves, so detectives can move
 				System.out.println("363 results= " + results);
 				return true;
+			} else {
+				return false;
 			}
-			else {return false;}
 
 			/*System.out.println("350" + getValidMoves(false));
 			return !getValidMoves(false).isEmpty();*/
@@ -386,32 +392,55 @@ public final class MyGameStateFactory implements Factory<GameState> {
 		}
 
 		private ImmutableSet<Piece> helperCalculateWinner() {
-			if (!(checkMovesLeft()) && !(helperCheckMrXCaught())) {
-				System.out.println("size = travel log");
-				return helperMrXWins();
-			}
+			System.out.println("=== helperCalculateWinner ===");
+			System.out.println("travel log size: " + log.size());
+			System.out.println("total rounds (setup.moves.size): " + setup.moves.size());
+
 			if (helperCheckMrXCaught()) {
-				System.out.println("mr X caught");
+				System.out.println("condition met: mrx is caught.");//if mrx caught, detective win
 				return helperDetectivesWin();
-			}
-			if (!helperCheckDetectivesCanMove() && helperCalculateTurn(remaining).isEmpty()) {
-				return helperMrXWins();
-			}
-			if (!helperCheckMrXCanMove() && helperCalculateTurn(remaining).isPresent()) {
-				return helperDetectivesWin();
-			}
-			if (!checkDetectivesHaveTickets()) {
-				return helperMrXWins();
-			}
-			else {
-				return ImmutableSet.of();
 			}
 
+			if (log.size() >= setup.moves.size()) {
+				System.out.println("no moves left. mrx wins."); //no moves left, mrx win
+				return helperMrXWins();
+			}
+
+			boolean isMrXTurn = remaining.contains(mrX.piece());
+			System.out.println("mrx's turn? " + isMrXTurn);// check whose turn it is
+
+			if (isMrXTurn) {
+				ImmutableSet<Move> mrxMoves = getValidMoves(true);
+				System.out.println("mrx valid moves: " + mrxMoves);
+				if (mrxMoves.isEmpty()) {
+					System.out.println("mrx no valid moves. detectives win."); //mrx can't move, detectives win
+					return helperDetectivesWin();
+				}
+			} else {
+				ImmutableSet<Move> detectiveMoves = getValidMoves(false);
+				System.out.println("detectives valid moves: " + detectiveMoves);
+				if (detectiveMoves.isEmpty()) {
+					System.out.println("detectives no valid moves. mrx wins."); //detectives no valid moves, mrx win
+					return helperMrXWins();
+				}
+			}
+
+			boolean anyDetectiveHasTicket = detectives.stream() //check if detectives have tickets
+					.anyMatch(d -> d.tickets().values().stream().anyMatch(count -> count > 0));
+			System.out.println("at least one detective has a ticket? " + anyDetectiveHasTicket);
+			if (!anyDetectiveHasTicket) {
+				System.out.println("no detectives have tickets. mrx wins.");
+				return helperMrXWins();
+			}
+
+			System.out.println("no game over");
+			return ImmutableSet.of();
 		}
 
 
 		private ImmutableSet<Piece> helperMrXWins() {
 			return ImmutableSet.of(mrX.piece());
+
 		}
 
 		private ImmutableSet<Piece> helperDetectivesWin() {
@@ -425,48 +454,47 @@ public final class MyGameStateFactory implements Factory<GameState> {
 		@Override
 		@Nonnull
 		public ImmutableSet<Move> getAvailableMoves() {
-			return this.moves; }
+			return winner.isEmpty() ? this.moves : ImmutableSet.of();//if winner exists no moves available
+		}
 
 		private ImmutableSet<Move> getValidMoves(boolean checkMrX) {//true when mrX turn
 			List<Integer> locations = detectives.stream()
 					.map(Player::location)
 					.toList();
-				if (checkMrX) { //so get mrX moves
+			if (checkMrX) { //so get mrX moves
 
-					Set<SingleMove> singleMoves = new HashSet<>(helperMakeSingleMoves(setup, detectives, mrX, mrX.location()));
+				Set<SingleMove> singleMoves = new HashSet<>(helperMakeSingleMoves(setup, detectives, mrX, mrX.location()));
+				singleMoves.removeIf(m -> locations.contains(m.destination));
+				Set<DoubleMove> doubles = helperDoubleAgain(setup, detectives, mrX, mrX.location());
+				ImmutableSet.Builder<Move> allMoves = ImmutableSet.builder();
+				allMoves.addAll(singleMoves);
+				allMoves.addAll(doubles);
+				//allMoves.addAll(helperCheckandGetDoubles(singleMoves));
+				ImmutableSet<Move> finalMoves = allMoves.build();
+				return finalMoves;
+
+
+			} else {
+				ImmutableSet.Builder<Move> singleMovesAll = ImmutableSet.builder();
+				for (Piece detective : this.remaining) {
+					Player p = getPlayerFromPieceHelper(detective);
+					assert p != null;
+
+					Set<SingleMove> singleMoves = new HashSet<>(helperMakeSingleMoves(setup, detectives, p, p.location()));
+					singleMoves.removeIf(m -> m.ticket == SECRET);
+					singleMoves.removeIf(m -> m.commencedBy().isMrX());
 					singleMoves.removeIf(m -> locations.contains(m.destination));
-					Set<DoubleMove> doubles = helperDoubleAgain(setup, detectives, mrX, mrX.location());
-					ImmutableSet.Builder<Move> allMoves = ImmutableSet.builder();
-					allMoves.addAll(singleMoves);
-					allMoves.addAll(doubles);
-					//allMoves.addAll(helperCheckandGetDoubles(singleMoves));
-					ImmutableSet<Move> finalMoves = allMoves.build();
-					return finalMoves;
 
-
-				} else {
-					ImmutableSet.Builder<Move> singleMovesAll = ImmutableSet.builder();
-					for (Piece detective : this.remaining) {
-						Player p = getPlayerFromPieceHelper(detective);
-						assert p != null;
-
-						Set<SingleMove> singleMoves = new HashSet<>(helperMakeSingleMoves(setup, detectives, p, p.location()));
-						singleMoves.removeIf(m -> m.ticket == SECRET);
-						singleMoves.removeIf(m -> m.commencedBy().isMrX());
-						singleMoves.removeIf(m -> locations.contains(m.destination));
-
-						singleMovesAll.addAll(singleMoves);
-					}
-					ImmutableSet<Move> newMoves = singleMovesAll.build();
-					System.out.println("430 detective moves: " + newMoves);
-					return newMoves;
-
+					singleMovesAll.addAll(singleMoves);
 				}
-
+				ImmutableSet<Move> newMoves = singleMovesAll.build();
+				System.out.println("430 detective moves: " + newMoves);
+				return newMoves;
 
 			}
 
 
+		}
 
 
 		private Set<SingleMove> helperMakeSingleMoves(GameSetup setup, List<Player> detectives, Player player, int source) {
@@ -488,12 +516,10 @@ public final class MyGameStateFactory implements Factory<GameState> {
 					}
 				}
 			}
-				return singleMoves;
-			}
+			return singleMoves;
+		}
 
 		//return singleMoves;
-
-
 
 
 		private Set<DoubleMove> helperMakeDoubleMove(GameSetup setup, List<Player> detectives, Player player, int source) {
@@ -503,23 +529,24 @@ public final class MyGameStateFactory implements Factory<GameState> {
 			System.out.println("431" + possibleSingles);
 			for (SingleMove move : possibleSingles) {
 				System.out.println("432" + move);
-							Player intermediateMrX = mrX.use(move.ticket);
-							System.out.println("430" + move.ticket);
-							Set<SingleMove> nextSingles = helperMakeSingleMoves(setup, detectives, intermediateMrX, move.destination);
-							System.out.println("432 next singles = " + nextSingles);
-							for (SingleMove m : nextSingles) {
-								//System.out.println("433 next single: " + m);
-								possibleDoubles.add(new DoubleMove(mrX.piece(), source, move.ticket, move.destination, m.ticket, m.destination));
-								System.out.println("434 new possible doubles: " + possibleDoubles);
-						}
-					}
+				Player intermediateMrX = mrX.use(move.ticket);
+				System.out.println("430" + move.ticket);
+				Set<SingleMove> nextSingles = helperMakeSingleMoves(setup, detectives, intermediateMrX, move.destination);
+				System.out.println("432 next singles = " + nextSingles);
+				for (SingleMove m : nextSingles) {
+					//System.out.println("433 next single: " + m);
+					possibleDoubles.add(new DoubleMove(mrX.piece(), source, move.ticket, move.destination, m.ticket, m.destination));
+					System.out.println("434 new possible doubles: " + possibleDoubles);
+				}
+			}
 			System.out.println("477" + possibleDoubles);
 
 
 			return possibleDoubles;
 		}
+
 		private Set<DoubleMove> helperDoubleAgain(GameSetup setup, List<Player> detectives, Player player, int source) {
-				HashSet<DoubleMove> doubleMoves = new HashSet<>();
+			HashSet<DoubleMove> doubleMoves = new HashSet<>();
 			if (mrX.hasAtLeast(DOUBLE, 1) && (getSetup().moves.size() >= getMrXTravelLog().size() + 2)) {
 				boolean occupied = false;
 				for (int d : setup.graph.adjacentNodes(source)) {
@@ -580,17 +607,17 @@ public final class MyGameStateFactory implements Factory<GameState> {
 			}
 
 
-				return doubleMoves;
+			return doubleMoves;
 
 		}
 
 
-
-
-		}//end of MyGameState
-
-
+	}
 }
+		//end of MyGameState
+
+
+
 		//end of MyGameStateFactory
 
 

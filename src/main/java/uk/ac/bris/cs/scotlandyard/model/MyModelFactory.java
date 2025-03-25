@@ -10,6 +10,7 @@ import uk.ac.bris.cs.scotlandyard.model.ScotlandYard.Factory;
 import java.util.HashSet;
 import java.util.stream.Collectors;
 
+
 /**
  * cw-model
  * Stage 2: Complete this class
@@ -32,21 +33,24 @@ public final class MyModelFactory implements Factory<Model> {
 		private Player mrX;
 		private ImmutableList<Player> detectives;
 		private ImmutableSet<Model.Observer> observers;
+		private Board.GameState board;
 
 		private MyModel(
 				final GameSetup setup,
 				final Player mrX,
 				final ImmutableList<Player> detectives) {
-					this.observers = ImmutableSet.of();
+			this.setup = setup;
+			this.mrX = mrX;
+			this.detectives = detectives;
+			this.observers = ImmutableSet.of();
+			this.board = new MyGameStateFactory().build(setup, mrX, detectives);
 		}
-
-
-
 
 		@Nonnull
 		public Board getCurrentBoard() {
-			return null;
+			return board;
 		}
+
 		private ImmutableSet<Model.Observer> updateObservers(boolean add, Observer obs) {
 			if (obs == null) throw new NullPointerException("cannot be null");
 			if (add) {
@@ -55,8 +59,7 @@ public final class MyModelFactory implements Factory<Model> {
 						.add(obs).build();
 				return observersNew;
 
-		}
-			else {
+			} else {
 				ImmutableSet<Model.Observer> observersNew = observers.stream()
 						.filter(o -> !o.equals(obs))
 						.collect(ImmutableSet.toImmutableSet());
@@ -85,8 +88,37 @@ public final class MyModelFactory implements Factory<Model> {
 			return this.observers;
 		}
 
+		@Override
 		public void chooseMove(@Nonnull Move move) {
-		}
+			if (!getCurrentBoard().getWinner().isEmpty()) {
+				throw new IllegalStateException("Game Over already");
+			}
+			board = board.advance(move);
+			if (board.getWinner().isEmpty()) { // game not over so notify observers about move made
+				for (Observer observer : observers) {
+					observer.onModelChanged(board, Observer.Event.MOVE_MADE);
+				}
+			}else {
+					for (Observer observer : observers) {
+						observer.onModelChanged(board, Observer.Event.GAME_OVER); //notify observers about game over
+					}
+				}
+			}
 
+		}
 	}
-}
+
+
+
+
+
+/*The chooseMove(...) method is called when a move has been chosen by the GUI.
+ It could call the advance(...) method, check if the game is over, and inform
+ the observers about the new state and event similar to the code below:
+
+ TODO Advance the model with move, then notify all observers of what what just happened.
+  //  you may want to use getWinner() to determine whether to send out Event.MOVE_MADE or
+  Event.GAME_OVER
+*/
+
+
