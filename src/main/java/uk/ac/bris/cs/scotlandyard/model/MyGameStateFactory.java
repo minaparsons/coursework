@@ -379,7 +379,7 @@ public final class MyGameStateFactory implements Factory<GameState> {
 			} else {
 				ImmutableSet<Move> detectiveMoves = getValidMoves(false);
 				{
-					if (detectiveMoves.isEmpty() && !checkDetectivesCanMove()) {
+					if (detectiveMoves.isEmpty()) {
 						return mrXWins();
 					}
 				}
