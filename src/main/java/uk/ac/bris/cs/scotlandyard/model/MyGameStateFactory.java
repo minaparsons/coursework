@@ -58,6 +58,7 @@ public final class MyGameStateFactory implements Factory<GameState> {
 				final List<Player> detectives) {
 			this.setup = checkNotNull(setup);
 			this.remaining = checkNotNull(remaining);
+			System.out.println(this.remaining);
 			this.log = checkNotNull(log);
 			this.mrX = checkNotNull(mrX);
 			if (!(mrX.isMrX())) throw new IllegalArgumentException("mrX is not mrX");
@@ -66,13 +67,17 @@ public final class MyGameStateFactory implements Factory<GameState> {
 			setupConstructor();
 			if (calculateTurn(remaining).isEmpty()) { //this means mrX is not in remaining, so it is detectives' turn
 				this.moves = getValidMoves(false);
+				System.out.println("detective turn");
+				System.out.println(this.moves);
 			} else {
 				this.moves = getValidMoves(true);
+				System.out.println("Mr x turb");
 
 			}
 
 
 			this.winner = calculateWinner();
+			System.out.println("Winner = " + this.winner);
 
 
 		}
@@ -337,11 +342,6 @@ public final class MyGameStateFactory implements Factory<GameState> {
 			return false;
 		}
 
-		private boolean checkDetectivesHaveTickets() {
-			return detectives.stream()
-					.anyMatch(d -> d.tickets().values().stream().anyMatch(count -> count > 0));
-
-		}
 
 		private boolean checkDetectivesCanMove() {
 			List<Boolean> results = new ArrayList<>(List.of());
